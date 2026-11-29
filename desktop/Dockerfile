@@ -3,9 +3,10 @@ ARG ASSET_IMAGE=uavlnq:desktop-assets
 FROM ${ASSET_IMAGE} AS assets
 FROM ${BASE_IMAGE}
 ARG DEBIAN_FRONTEND=noninteractive
+LABEL org.opencontainers.image.source="https://github.com/Wh02m1/UAVLnQ"
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates dbus gir1.2-gtk-3.0 libasound2t64 libegl1 libgl1 libgl1-mesa-dri \
-    libglx-mesa0 libgsl27 libgstreamer1.0-0 libnss3 libopengl0 libpulse0 libudev1 \
+    libglx-mesa0 libgsl27 libgstreamer1.0-0 libnss3 libopengl0 libpulse0 librsvg2-common libudev1 \
     libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
     libxcb-xinerama0 libxcb-xinput0 libxcb-xkb1 libxkbcommon-x11-0 libxml2 libzmq5 \
     python3 python3-cairo python3-gi tini \
