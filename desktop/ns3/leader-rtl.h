@@ -3,7 +3,7 @@
 
 #include "live-mesh-trace.h"
 
-#include <common/mavlink.h>
+#include <ardupilotmega/mavlink.h>
 #include <zmq.hpp>
 #include <limits>
 #include <set>

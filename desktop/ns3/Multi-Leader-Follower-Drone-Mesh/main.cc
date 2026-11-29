@@ -56,7 +56,7 @@ Node Relationships:
 #include "ns3/netanim-module.h"
 #include "ns3/realtime-simulator-impl.h"
 #include "ns3/udp-socket-factory.h"
-#include <common/mavlink.h>
+#include <ardupilotmega/mavlink.h>
 #include "../live-mesh-trace.h"
 #include "../leader-rtl.h"
 
