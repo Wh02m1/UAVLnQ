@@ -1,8 +1,9 @@
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 
 from compact_mission import LEADER_WAYPOINTS, MissionItems
-from launcher_runtime import ATTACKER_MESH, FIXED_MESH, MULTI_MESH, validate_fleet
+from launcher_runtime import ATTACKER_MESH, FIXED_MESH, MULTI_MESH, managed_ns3_arguments, validate_fleet
 
 
 class MissionItemsTests(unittest.TestCase):
@@ -25,3 +26,12 @@ class MissionItemsTests(unittest.TestCase):
         validate_fleet(MULTI_MESH, 30)
         with self.assertRaises(ValueError):
             validate_fleet(ATTACKER_MESH, 3)
+
+    def test_launcher_accepts_default_and_release_binary_names(self):
+        fixed = Path(FIXED_MESH) / "ns3-dev-three_drone_mesh_normal"
+        args = ["--simTime=25"]
+        for binary in (fixed, fixed.with_name(fixed.name + "-default")):
+            self.assertEqual(managed_ns3_arguments(binary, args, 3), [binary, *args])
+        multi = Path(MULTI_MESH) / f"ns3-dev-{MULTI_MESH}"
+        multi_args = ["--simTime=25", "--n=5"]
+        self.assertEqual(managed_ns3_arguments(multi, multi_args, 5), [multi, *multi_args])

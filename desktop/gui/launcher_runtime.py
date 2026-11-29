@@ -49,13 +49,17 @@ def managed_ns3_arguments(binary, parameters, count):
     """Validate the executable and arguments shared by the launcher and controller."""
     topology = binary.parent.name
     validate_fleet(topology, count)
-    target = re.escape(MESH_TARGETS[topology])
     expected = 2 if topology == MULTI_MESH else 1
-    if (not re.fullmatch(rf"ns3[\w.-]*-{target}-[\w.-]+", binary.name)
+    if (not is_mesh_executable(binary, topology)
             or len(parameters) != expected or not re.fullmatch(r"--simTime=[1-9]\d*", parameters[0])
             or (topology == MULTI_MESH and parameters[1] != f"--n={count}")):
         raise ValueError("The ns-3 executable and arguments must match the selected mesh and fleet size.")
     return [binary, *parameters]
+
+
+def is_mesh_executable(binary, topology):
+    target = re.escape(MESH_TARGETS[topology])
+    return re.fullmatch(rf"ns3[\w.-]*-{target}(?:-[\w.-]+)?", binary.name) is not None
 
 
 @dataclass(frozen=True)
@@ -249,8 +253,8 @@ class Simulation:
         arducopter = setup.ardupilot / "build/sitl/bin/arducopter"
         defaults = setup.ardupilot / "Tools/autotest/default_params/copter.parm"
         scratch = setup.ns3 / "build/scratch" / self.topology
-        binaries = sorted(path for path in scratch.glob(f"ns3*-{MESH_TARGETS[self.topology]}-*")
-                          if path.is_file() and os.access(path, os.X_OK))
+        binaries = sorted(path for path in scratch.glob("ns3*")
+                          if is_mesh_executable(path, self.topology) and path.is_file() and os.access(path, os.X_OK))
         config = read_config(self.root)
         ns3_settings = config.setdefault("NS3_config", {})
         if not isinstance(ns3_settings, dict):

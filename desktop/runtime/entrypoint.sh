@@ -9,17 +9,20 @@ if [ "${1:-}" = "--check" ]; then
     mavproxy.py --version
     PYTHONPATH="$app" /usr/bin/python3 -m unittest discover -s "$app/tests"
     PYTHONPATH="$app" /usr/bin/python3 -c 'import uavlnq_gui'
-    /usr/bin/python3 - "$workspace" <<'PY'
+    PYTHONPATH="$app" /usr/bin/python3 - "$workspace" <<'PY'
 import os
 from pathlib import Path
 import subprocess
 import sys
+from launcher_runtime import MULTI_MESH, managed_ns3_arguments
 
 workspace = Path(sys.argv[1])
 executables = sorted((workspace / "ns-3-dev/build/scratch").glob("*/ns3-*"))
 if len(executables) != 2:
     raise RuntimeError(f"Expected two ns-3 desktop scenarios, got {executables}")
 for binary in executables:
+    parameters = ["--simTime=1", "--n=3"] if binary.parent.name == MULTI_MESH else ["--simTime=1"]
+    managed_ns3_arguments(binary, parameters, 3)
     subprocess.run([binary, "--PrintHelp"], stdout=subprocess.DEVNULL, check=True)
 qgc = workspace / "QGroundControl/app/usr"
 for binary in (workspace / "ardupilot/build/sitl/bin/arducopter",
