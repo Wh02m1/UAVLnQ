@@ -16,3 +16,8 @@ ns3-output/
 
 # System files (if any)
 .DS_Store
+
+# Generated desktop images and run data
+/UAVLnQ-Docker.zip
+/UAVLnQ-Docker/uavlnq-image.tar
+uavlnq-docker-data/

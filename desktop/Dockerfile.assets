@@ -1,0 +1,49 @@
+ARG BASE_IMAGE=ubuntu:24.04
+FROM ${BASE_IMAGE}
+ARG ARDUPILOT_REV=7c9873033463a42cbfdd427165f8da01c75ea414
+ARG NS3_REV=aa0d67287b4942c0356519dac29a5b93d5cd7662
+ARG QGC_VERSION=v5.0.8
+ARG QGC_SHA256=06969c67ef58ea063def0a8271447a1cc385438c4a7df36813315b4475146737
+ARG BUILD_JOBS=6
+ENV DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ca-certificates cmake cppzmq-dev curl gawk git libxml2-dev \
+    ninja-build pkg-config python3-venv rsync \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/uavlnq-workspace
+COPY desktop/runtime/requirements.txt /tmp/uavlnq-requirements.txt
+RUN python3 -m venv /opt/build-python \
+    && /opt/build-python/bin/pip install -r /tmp/uavlnq-requirements.txt \
+        'empy==3.3.4' 'dronecan==1.0.27' 'setuptools<81' pexpect packaging \
+    && git init ardupilot \
+    && git -C ardupilot fetch --depth=1 https://github.com/ArduPilot/ardupilot.git "$ARDUPILOT_REV" \
+    && git -C ardupilot checkout --detach FETCH_HEAD \
+    && git -C ardupilot submodule update --init --recursive --depth=1
+WORKDIR /opt/uavlnq-workspace/ardupilot
+RUN PATH="/opt/build-python/bin:$PATH" ./waf configure --board sitl \
+    && PATH="/opt/build-python/bin:$PATH" ./waf copter -j "$BUILD_JOBS"
+WORKDIR /opt/uavlnq-workspace
+RUN git init ns-3-dev \
+    && git -C ns-3-dev fetch --depth=1 https://gitlab.com/nsnam/ns-3-dev.git "$NS3_REV" \
+    && git -C ns-3-dev checkout --detach FETCH_HEAD \
+    && ln -s "$PWD/ardupilot/build/sitl/libraries/GCS_MAVLink/include/mavlink/v2.0" ns-3-dev/c_library_v2
+COPY desktop/ns3/ /opt/uavlnq-workspace/ns-3-dev/scratch/
+WORKDIR /opt/uavlnq-workspace/ns-3-dev
+RUN cmake -S . -B /tmp/ns3-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        '-DNS3_ENABLED_MODULES=applications;internet;mobility;netanim;wifi' \
+    && cmake --build /tmp/ns3-build --parallel "$BUILD_JOBS" \
+        --target scratch_three_drone_mesh_normal scratch_Multi-Leader-Follower-Drone-Mesh
+WORKDIR /opt/uavlnq-workspace
+RUN python3 -m venv UAVLnQ/.venv \
+    && UAVLnQ/.venv/bin/pip install -r /tmp/uavlnq-requirements.txt \
+    && python3 -m venv /opt/mavproxy \
+    && /opt/mavproxy/bin/pip install 'MAVProxy==1.8.74' 'pymavlink==2.4.41' 'pyserial==3.5' 'setuptools<81'
+WORKDIR /tmp
+RUN curl --fail --location --retry 3 --output qgc.AppImage \
+        "https://github.com/mavlink/qgroundcontrol/releases/download/${QGC_VERSION}/QGroundControl-x86_64.AppImage" \
+    && echo "${QGC_SHA256}  qgc.AppImage" | sha256sum --check \
+    && chmod +x qgc.AppImage && ./qgc.AppImage --appimage-extract \
+    && mkdir -p /opt/uavlnq-workspace/QGroundControl \
+    && mv squashfs-root /opt/uavlnq-workspace/QGroundControl/app \
+    && ln -s app/AppRun /opt/uavlnq-workspace/QGroundControl/QGroundControl \
+    && rm -f qgc.AppImage

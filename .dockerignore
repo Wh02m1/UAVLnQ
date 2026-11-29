@@ -1,0 +1,10 @@
+**
+!desktop/
+!desktop/**
+!mission/
+!mission/mission-drone-1.pln
+**/__pycache__/
+**/*.pyc
+**/uavlnq-docker-data/
+**/*.tar
+**/*.zip
